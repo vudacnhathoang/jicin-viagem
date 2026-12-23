@@ -8,6 +8,9 @@ use App\Services\RuianReader;
 
 require __DIR__ . '/../vendor/autoload.php';
 
+$pdo = new PDO('sqlite:' . __DIR__ . '/../data/parcels.db');
+$pdo->exec('PRAGMA foreign_keys = ON');
+
 $geometryParser = new GeometryParser();
 $parcelParser = new ParcelParser($geometryParser);
 $ruianReader = new RuianReader();
