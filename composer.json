@@ -1,6 +1,6 @@
 {
     "name": "viagem/jicin-parcels",
-    "description": "interactive cadestral parcel map",
+    "description": "Interactive cadastral parcel map of the Jičín district",
     "type": "project",
     "autoload": {
         "psr-4": {
@@ -13,6 +13,16 @@
         }
     ],
     "require": {
-        "php": "^8.4" 
+        "php": "^8.4",
+        "ext-ctype": "*",
+        "ext-curl": "*",
+        "ext-iconv": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "ext-pdo_sqlite": "*",
+        "ext-simplexml": "*",
+        "ext-xmlreader": "*",
+        "ext-zip": "*",
+        "ext-zlib": "*"
     }
 }
