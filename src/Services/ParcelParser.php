@@ -44,7 +44,7 @@ class ParcelParser
                 : null,
             'protections' => $protections,
             'definitionPoint' => $this->geometryParser->parseDefPoint($fields->Geometrie),
-            'polygon' => $this->geometryParser->parsePoints($fields->Geometrie),
+            'polygon' => $this->geometryParser->parsePolygon($fields->Geometrie),
         ];
     }
 }
