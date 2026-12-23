@@ -4,30 +4,28 @@ declare(strict_types=1);
 
 use App\Services\GeometryParser;
 use App\Services\ParcelParser;
+use App\Services\RuianReader;
 
 require __DIR__ . '/../vendor/autoload.php';
 
 $geometryParser = new GeometryParser();
 $parcelParser = new ParcelParser($geometryParser);
-
+$ruianReader = new RuianReader();
+$parcelCount = 0;
 $filePath = __DIR__ . '/../data/20261130_OB_572659_UKSH.xml';
-$reader = new XMLReader();
 
-if (!$reader->open($filePath)) {
-    exit(1);
+$start = hrtime(true);
+
+foreach ($ruianReader->read($filePath) as $parcel) {
+    $parcelData = $parcelParser->parse($parcel);
+
+    $parcelCount++;
 }
 
-while ($reader->read()) {
-    if ($reader->nodeType === XMLReader::ELEMENT && $reader->localName === 'Parcela') {
-        $parcel = simplexml_load_string($reader->readOuterXML());
-        if ($parcel === false) {
-            throw new RuntimeException('Nepodařilo se načíst XML parcely.');
-        }
+$duration = (hrtime(true) - $start) / 1e9;
+$memory = memory_get_peak_usage(true) / 1024 / 1024;
 
-        $parcelData = $parcelParser->parse($parcel);
-        var_dump($parcelData);
-        break;
-    }
-}
+printf("Processed parcels: %d\n", $parcelCount);
+printf("Duration: %.2f s\n", $duration);
+printf("Peak PHP memory: %.2f MiB\n", $memory);
 
-$reader->close();
