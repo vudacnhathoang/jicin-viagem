@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mapa parcel · Okres Jičín</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.css">
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+</head>
+<body>
+    <main class="app">
+        <div id="map" class="map" role="region" aria-label="Interaktivní mapa parcel okresu Jičín"></div>
+
+        <header class="hud-card hud-header">
+            <h1 class="hud-title">Parcely okresu Jičín</h1>
+            <p id="meta-summary" class="hud-subtitle">Načítání metadat…</p>
+        </header>
+
+        <div id="status-banner" class="status-banner" role="alert" hidden></div>
+    </main>
+
+    <script type="module" src="/js/main.js"></script>
+</body>
+</html>
