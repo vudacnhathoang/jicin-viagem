@@ -25,7 +25,6 @@ class RuianReader
                     ];
                 }
             } else {
-                // In VFR the entire Obce section precedes KatastralniUzemi.
                 $fields = $element->children('kui', true);
                 $parent = (int) $fields->Obec->children('obi', true)?->Kod;
                 if (isset($municipalities[$parent])) {

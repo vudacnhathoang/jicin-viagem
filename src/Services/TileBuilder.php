@@ -61,7 +61,6 @@ final class TileBuilder
             }
         }
 
-        // The PHP container already includes Tippecanoe. On the host use the same build stage.
         $inspect = proc_open(['docker', 'image', 'inspect', '--format={{.Id}}', self::IMAGE],
             [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
         if (!is_resource($inspect) || proc_close($inspect) !== 0) {

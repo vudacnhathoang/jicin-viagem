@@ -51,7 +51,7 @@ final readonly class ParcelSearch
 
         $codes = $ku === null ? null : [$ku];
         if ($text !== '') {
-            // Search the small KÚ directory in PHP. SQLite's default NOCASE handles ASCII only.
+            // SQLite NOCASE is ASCII-only, so match KÚ names in PHP.
             $codes = [];
             foreach ($territories as $territory) {
                 if ($ku !== null && $ku !== $territory['code']) {

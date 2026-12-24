@@ -7,7 +7,6 @@ namespace App\Services;
 use PDO;
 use RuntimeException;
 
-/** Build a complete pair of files, then atomically switch both readers to the new directory. */
 final class Snapshot
 {
     private const array FILES = ['parcels.db', 'jicin.mbtiles'];
@@ -18,8 +17,7 @@ final class Snapshot
 
     public function open(bool $tiles): ?PDO
     {
-        // The lock file stores the release name. Docker may cache a replaced symlink on macOS.
-        // Hold the shared lock only until SQLite owns an open file descriptor.
+        // Release name is stored in the lock file (Docker on macOS can cache replaced symlinks).
         $guard = "$this->data/publish.lock";
         $lock = is_file($guard) ? fopen($guard, 'r') : null;
         try {
@@ -82,7 +80,6 @@ final class Snapshot
                     throw new RuntimeException('Přepnutí na nový dataset selhalo.');
                 }
                 $published = true;
-                // Keep the inode stable for bind mounts. Release names have a fixed length.
                 rewind($guard);
                 if (fwrite($guard, $name) !== strlen($name) || !fflush($guard)) {
                     throw new RuntimeException('Zápis aktivní verze dat selhal.');
@@ -129,7 +126,6 @@ final class Snapshot
             return;
         }
 
-        // Preserve the standalone database created manually before the first full import.
         if (file_exists($path) && (!is_file($path) || file_exists("$path.bak") || !rename($path, "$path.bak"))) {
             throw new RuntimeException("Nelze zálohovat $path.");
         }

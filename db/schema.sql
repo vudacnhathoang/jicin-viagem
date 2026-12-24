@@ -28,7 +28,6 @@ CREATE INDEX parcels_by_territory ON parcels (ku_code, area DESC, id);
 CREATE INDEX parcels_by_land_type ON parcels (land_type, area DESC, id);
 CREATE INDEX parcels_by_area ON parcels (area DESC, id);
 
--- Summary and code lists are computed once when building the snapshot.
 CREATE TABLE metadata (
     name TEXT PRIMARY KEY NOT NULL,
     value TEXT NOT NULL

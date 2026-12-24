@@ -29,7 +29,6 @@ class GeometryParser
         ];
     }
 
-    /** First ring is the exterior, followed by any holes. Coordinates are still in S-JTSK. */
     public function parsePolygon(SimpleXMLElement $geometry): ?array
     {
         if (!isset($geometry->OriginalniHranice)) {
@@ -130,7 +129,6 @@ class GeometryParser
 
     private function appendArc(array &$points, array $a, array $b, array $c, bool $circle): void
     {
-        // Compute the circumcenter relative to A to keep the arithmetic local.
         $bx = $b[0] - $a[0];
         $by = $b[1] - $a[1];
         $cx = $c[0] - $a[0];
@@ -147,7 +145,7 @@ class GeometryParser
         $radius = hypot($a[0] - $x, $a[1] - $y);
         $direction = $cross > 0 ? 1 : -1;
 
-        // Limit chord deviation to 5 cm in S-JTSK and keep every control point.
+        // Max 5 cm chord deviation in S-JTSK
         $maxAngle = min(M_PI / 6, 2 * acos(max(0, 1 - 0.05 / $radius)));
         $start = atan2($a[1] - $y, $a[0] - $x);
         foreach ($circle ? [$b, $c, $a] : [$b, $c] as $endPoint) {

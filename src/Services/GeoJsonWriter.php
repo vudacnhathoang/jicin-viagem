@@ -7,7 +7,6 @@ namespace App\Services;
 use RuntimeException;
 use UnexpectedValueException;
 
-/** Write one GeoJSON feature per line so Tippecanoe can read the file in parallel. */
 final class GeoJsonWriter
 {
     /** @param resource $stream */
@@ -22,7 +21,6 @@ final class GeoJsonWriter
             $rings[] = $this->projectRing($ring, $index === 0);
         }
 
-        // Stable MVT IDs allow MapLibre to highlight all clipped parts of the same parcel.
         $id = (int) $parcel['id'];
         if ((string) $id !== $parcel['id'] || $id <= 0 || $id > 9007199254740991) {
             throw new UnexpectedValueException("ID parcely nelze přesně vyjádřit v JavaScriptu: {$parcel['id']}.");
@@ -30,7 +28,6 @@ final class GeoJsonWriter
         $line = json_encode([
             'type' => 'Feature',
             'id' => $id,
-            // A stable threshold avoids dropping previously visible parcels on the next zoom.
             'tippecanoe' => ['minzoom' => match (true) {
                 $parcel['area'] >= 5000 => 8,
                 $parcel['area'] >= 2500 => 9,
@@ -64,7 +61,7 @@ final class GeoJsonWriter
             $result[] = [round($lon, 7), round($lat, 7)];
         }
 
-        // RFC 7946: exterior counterclockwise, holes clockwise.
+        // RFC 7946: exterior CCW, holes CW
         return ($signedArea > 0) === $exterior ? $result : array_reverse($result);
     }
 }

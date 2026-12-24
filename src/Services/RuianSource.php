@@ -7,7 +7,6 @@ namespace App\Services;
 use RuntimeException;
 use ZipArchive;
 
-/** Downloads only from fixed ČÚZK endpoints. Reuse complete archives on subsequent runs. */
 final class RuianSource
 {
     private const string ATOM = 'https://atom.cuzk.gov.cz/RUIAN-S-K-U/datasetFeeds/CZ-00025712-CUZK_RUIAN-S-K-U_572659.xml';
