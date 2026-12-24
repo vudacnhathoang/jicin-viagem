@@ -1,0 +1,8 @@
+*
+!bin/
+!src/
+!public/
+!db/
+!tests/
+!composer.json
+!composer.lock
