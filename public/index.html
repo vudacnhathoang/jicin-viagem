@@ -17,6 +17,19 @@
             <p id="meta-summary" class="hud-subtitle">Načítání metadat…</p>
         </header>
 
+        <aside id="legend" class="hud-card legend" aria-label="Legenda druhů pozemku" hidden>
+            <div class="legend-header">
+                <span class="legend-title">Druhy pozemků</span>
+                <button id="legend-toggle" class="icon-btn" type="button" aria-expanded="true" aria-controls="legend-body">
+                    Skrýt
+                </button>
+            </div>
+            <div id="legend-body" class="legend-body">
+                <ul id="legend-list" class="legend-list"></ul>
+                <p class="legend-note">Při oddálení se zobrazují větší parcely; od zoomu 14 jsou vidět všechny.</p>
+            </div>
+        </aside>
+
         <div id="status-banner" class="status-banner" role="alert" hidden></div>
     </main>
 
