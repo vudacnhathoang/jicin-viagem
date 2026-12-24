@@ -36,7 +36,7 @@ final class DistrictImporter
     public function import(string $date): array
     {
         $district = $this->reader->district($this->source->state($date), self::DISTRICT);
-        $lists = $this->source->codeLists();
+        $lists = $this->source->codeLists($date);
         $total = 0;
         $index = 0;
         foreach ($district as $code => $municipality) {
@@ -60,6 +60,9 @@ final class DistrictImporter
              JOIN parcels p ON p.ku_code = k.code
              GROUP BY k.code ORDER BY k.name'
         )->fetchAll(PDO::FETCH_ASSOC);
+        $landTypeCounts = $this->db->query(
+            'SELECT land_type, COUNT(*) FROM parcels GROUP BY land_type'
+        )->fetchAll(PDO::FETCH_KEY_PAIR);
         $info = [
             'district_code' => self::DISTRICT,
             'source_date' => substr($date, 0, 4) . '-' . substr($date, 4, 2) . '-' . substr($date, 6, 2),
@@ -67,7 +70,8 @@ final class DistrictImporter
             'ku_count' => count($territories),
             'parcel_count' => $total,
             'area' => array_sum(array_column($territories, 'area')),
-            'land_types' => $lists['land_types'],
+            'land_types' => array_intersect_key($lists['land_types'], $landTypeCounts),
+            'land_type_counts' => $landTypeCounts,
         ];
         $save = $this->db->prepare('INSERT INTO metadata (name, value) VALUES (?, ?)');
         foreach (['info' => $info, 'ku' => $territories, 'codes' => $lists] as $name => $value) {

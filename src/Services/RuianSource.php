@@ -44,7 +44,7 @@ final class RuianSource
         return $this->archive(self::VFR, "{$date}_OB_{$code}_UKSH.xml");
     }
 
-    public function codeLists(): array
+    public function codeLists(string $date): array
     {
         $lists = [];
         foreach ([
@@ -54,7 +54,7 @@ final class RuianSource
             'protection_types' => 'SC_T_OCHRANY_NEM',
         ] as $key => $name) {
             $file = "$name.csv";
-            $path = $this->archive('https://services.cuzk.gov.cz/sestavy/cis/', $file);
+            $path = $this->archive('https://services.cuzk.gov.cz/sestavy/cis/', $file, $date . '_');
             $stream = fopen("zip://$path#$file", 'rb');
             if (!$stream) {
                 throw new RuntimeException("Nelze číst $file.");
@@ -80,10 +80,10 @@ final class RuianSource
         return $lists;
     }
 
-    private function archive(string $base, string $entry): string
+    private function archive(string $base, string $entry, string $prefix = ''): string
     {
         $name = str_ends_with($entry, '.csv') ? basename($entry, '.csv') . '.zip' : "$entry.zip";
-        $path = "$this->cache/$name";
+        $path = "$this->cache/$prefix$name";
         if ($this->isValid($path, $entry)) {
             return $path;
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use PDO;
 use RuntimeException;
 
 /** Build a complete pair of files, then atomically switch both readers to the new directory. */
@@ -13,6 +14,32 @@ final class Snapshot
 
     public function __construct(private readonly string $data)
     {
+    }
+
+    public function open(bool $tiles): ?PDO
+    {
+        // A long-running PHP server may cache the old symlink target after a refresh.
+        // Hold the shared lock only until SQLite owns an open file descriptor.
+        $guard = "$this->data/publish.lock";
+        $lock = is_file($guard) ? fopen($guard, 'r') : null;
+        try {
+            if ($lock !== null && (!$lock || !flock($lock, LOCK_SH))) {
+                throw new RuntimeException('Nepodařilo se otevřít aktuální verzi dat.');
+            }
+            clearstatcache(true);
+            $file = $this->data . ($tiles ? '/jicin.mbtiles' : '/parcels.db');
+            if (!is_file($file)) {
+                return null;
+            }
+
+            return new PDO("sqlite:$file", options: [
+                PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY,
+            ]);
+        } finally {
+            if ($lock) {
+                fclose($lock);
+            }
+        }
     }
 
     public function rebuild(callable $build): void
@@ -42,13 +69,21 @@ final class Snapshot
                 }
             }
 
-            foreach (self::FILES as $file) {
-                $this->ensureLink($file);
+            $guard = fopen("$this->data/publish.lock", 'c');
+            if (!$guard || !flock($guard, LOCK_EX)) {
+                throw new RuntimeException('Nepodařilo se zamknout publikaci.');
             }
-            if (!symlink($name, $next) || !rename($next, $current)) {
-                throw new RuntimeException('Přepnutí na nový dataset selhalo.');
+            try {
+                foreach (self::FILES as $file) {
+                    $this->ensureLink($file);
+                }
+                if (!symlink($name, $next) || !rename($next, $current)) {
+                    throw new RuntimeException('Přepnutí na nový dataset selhalo.');
+                }
+                $published = true;
+            } finally {
+                fclose($guard);
             }
-            $published = true;
 
             if ($previous && preg_match('/^snapshot-[a-f0-9]{12}$/D', $previous)) {
                 $this->remove("$this->data/$previous");
@@ -88,9 +123,9 @@ final class Snapshot
         if (!is_dir($directory) || is_link($directory)) {
             return;
         }
-        foreach (glob("$directory/*") as $file) {
-            if (is_file($file)) {
-                unlink($file);
+        foreach (['parcels.db', 'parcels.db-journal', 'jicin.mbtiles', 'jicin.mbtiles-journal', 'parcels.geojsonl'] as $name) {
+            if (is_file("$directory/$name")) {
+                unlink("$directory/$name");
             }
         }
         rmdir($directory);
