@@ -29,6 +29,22 @@ try {
     check(file_get_contents("$data/parcels.db") === 'db b', 'Chybí nová databáze.');
     check(file_get_contents("$data/jicin.mbtiles") === 'tiles b', 'Chybí nové dlaždice.');
     check(!file_exists("$data/$first"), 'Původní verze měla být uvolněna.');
+
+    $snapshot->rebuild(static function ($directory) {
+        foreach (['parcels.db', 'jicin.mbtiles'] as $name) {
+            $db = new PDO("sqlite:$directory/$name");
+            $db->exec('PRAGMA user_version=3');
+        }
+    });
+    check(file_get_contents("$data/publish.lock") === readlink("$data/current"), 'Nesouhlasí identifikátor verze.');
+    // Simulate Docker Desktop temporarily resolving the link to an obsolete directory.
+    unlink("$data/current");
+    symlink($first, "$data/current");
+    foreach ([false, true] as $tiles) {
+        $db = $snapshot->open($tiles);
+        check($db?->query('PRAGMA user_version')->fetchColumn() === 3, 'API musí použít zveřejněnou verzi.');
+        expectFailure(fn() => $db->exec('CREATE TABLE forbidden (x INTEGER)'), PDOException::class);
+    }
     echo "Snapshot OK\n";
 } finally {
     foreach (glob("$data/*") as $item) {

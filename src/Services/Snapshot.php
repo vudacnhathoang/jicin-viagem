@@ -18,7 +18,7 @@ final class Snapshot
 
     public function open(bool $tiles): ?PDO
     {
-        // A long-running PHP server may cache the old symlink target after a refresh.
+        // The lock file stores the release name. Docker may cache a replaced symlink on macOS.
         // Hold the shared lock only until SQLite owns an open file descriptor.
         $guard = "$this->data/publish.lock";
         $lock = is_file($guard) ? fopen($guard, 'r') : null;
@@ -26,8 +26,9 @@ final class Snapshot
             if ($lock !== null && (!$lock || !flock($lock, LOCK_SH))) {
                 throw new RuntimeException('Nepodařilo se otevřít aktuální verzi dat.');
             }
-            clearstatcache(true);
-            $file = $this->data . ($tiles ? '/jicin.mbtiles' : '/parcels.db');
+            $release = $lock ? $this->readRelease($lock) : null;
+            $directory = $release ? "$this->data/$release" : $this->data;
+            $file = $directory . ($tiles ? '/jicin.mbtiles' : '/parcels.db');
             if (!is_file($file)) {
                 return null;
             }
@@ -56,7 +57,6 @@ final class Snapshot
         $directory = "$this->data/$name";
         $current = "$this->data/current";
         $next = "$this->data/$name.next";
-        $previous = is_link($current) ? readlink($current) : null;
         $published = false;
         try {
             if (!mkdir($directory, 0755)) {
@@ -69,11 +69,12 @@ final class Snapshot
                 }
             }
 
-            $guard = fopen("$this->data/publish.lock", 'c');
+            $guard = fopen("$this->data/publish.lock", 'c+');
             if (!$guard || !flock($guard, LOCK_EX)) {
                 throw new RuntimeException('Nepodařilo se zamknout publikaci.');
             }
             try {
+                $previous = $this->readRelease($guard) ?? (is_link($current) ? readlink($current) : null);
                 foreach (self::FILES as $file) {
                     $this->ensureLink($file);
                 }
@@ -81,6 +82,11 @@ final class Snapshot
                     throw new RuntimeException('Přepnutí na nový dataset selhalo.');
                 }
                 $published = true;
+                // Keep the inode stable for bind mounts. Release names have a fixed length.
+                rewind($guard);
+                if (fwrite($guard, $name) !== strlen($name) || !fflush($guard)) {
+                    throw new RuntimeException('Zápis aktivní verze dat selhal.');
+                }
             } finally {
                 fclose($guard);
             }
@@ -97,6 +103,20 @@ final class Snapshot
             }
             fclose($lock);
         }
+    }
+
+    /** @param resource $lock */
+    private function readRelease($lock): ?string
+    {
+        $name = stream_get_contents($lock);
+        if ($name === '') {
+            return null;
+        }
+        if (!$name || !preg_match('/^snapshot-[a-f0-9]{12}$/D', $name)) {
+            throw new RuntimeException('Neplatný identifikátor dat.');
+        }
+
+        return $name;
     }
 
     private function ensureLink(string $file): void
