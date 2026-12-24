@@ -1,0 +1,24 @@
+services:
+  api:
+    build: .
+    image: viagem-jicin-api:local
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000"
+    volumes:
+      - ./data:/app/data:ro
+    user: www-data
+    init: true
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/api/meta') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  import:
+    profiles: [tools]
+    build: .
+    image: viagem-jicin-api:local
+    entrypoint: ["php", "bin/import.php"]
+    volumes:
+      - ./data:/app/data
+    init: true
