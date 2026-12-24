@@ -12,6 +12,17 @@
             "name": "Vu Dac Nhat Hoang"
         }
     ],
+    "scripts": {
+        "test": [
+            "@php tests/geometry.php",
+            "@php tests/coordinates.php",
+            "@php tests/ruian.php",
+            "@php tests/repositories.php",
+            "@php tests/import.php",
+            "@php tests/snapshot.php",
+            "@php tests/api.php"
+        ]
+    },
     "require": {
         "php": "^8.4",
         "ext-ctype": "*",

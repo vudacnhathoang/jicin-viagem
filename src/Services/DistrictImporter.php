@@ -33,18 +33,19 @@ final class DistrictImporter
         $this->parcels = new ParcelRepository($db);
     }
 
-    public function import(string $date): array
+    public function import(string $date, ?callable $progress = null): array
     {
         $district = $this->reader->district($this->source->state($date), self::DISTRICT);
         $lists = $this->source->codeLists($date);
         $total = 0;
         $index = 0;
         foreach ($district as $code => $municipality) {
-            printf("[%d/%d] %s (%d) ", ++$index, count($district), $municipality['name'], $code);
             $file = $this->source->municipality($date, $code);
             $count = $this->importMunicipality($file, $code, $municipality);
             $total += $count;
-            printf("– %d parcel\n", $count);
+            if ($progress !== null) {
+                $progress(++$index, count($district), $municipality['name'], $code, $count);
+            }
         }
 
         if ($total !== (int) $this->db->query('SELECT COUNT(*) FROM parcels')->fetchColumn()) {

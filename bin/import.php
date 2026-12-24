@@ -61,7 +61,9 @@ try {
                 $transformer,
                 new GeoJsonWriter($stream, $transformer),
             );
-            $info = $importer->import($date);
+            $info = $importer->import($date, static function (int $i, int $total, string $name, int $code, int $count): void {
+                printf("[%d/%d] %s (%d) – %d parcel\n", $i, $total, $name, $code, $count);
+            });
         } finally {
             fclose($stream);
         }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use SimpleXMLElement;
+use UnexpectedValueException;
 
 class ParcelParser
 {
@@ -15,7 +16,11 @@ class ParcelParser
     public function parse(SimpleXMLElement $parcel): array
     {
         $fields = $parcel->children('pai', true);
-        $kuCode = $fields->KatastralniUzemi->children('kui', true)->Kod;
+        $id = (string) $fields->Id;
+        $kuCode = (string) $fields->KatastralniUzemi->children('kui', true)?->Kod;
+        if (!ctype_digit($id) || !ctype_digit($kuCode)) {
+            throw new UnexpectedValueException('Chybí platné ID parcely nebo kód KÚ.');
+        }
         $protections = [];
 
         if (isset($fields->ZpusobyOchranyPozemku)) {
@@ -30,21 +35,31 @@ class ParcelParser
         }
 
         return [
-            'id' => (string) $fields->Id,
-            'base_number' => (int) $fields->KmenoveCislo,
-            'area' => (int) $fields->VymeraParcely,
+            'id' => $id,
+            'base_number' => $this->number($fields, 'KmenoveCislo'),
+            'area' => $this->number($fields, 'VymeraParcely'),
             'sub_number' => isset($fields->PododdeleniCisla)
-                ? (int) $fields->PododdeleniCisla
+                ? $this->number($fields, 'PododdeleniCisla')
                 : null,
-            'land_type' => (int) $fields->DruhPozemkuKod,
-            'numbering_type' => (int) $fields->DruhCislovaniKod,
+            'land_type' => $this->number($fields, 'DruhPozemkuKod'),
+            'numbering_type' => $this->number($fields, 'DruhCislovaniKod'),
             'ku_code' => (int) $kuCode,
             'land_use' => isset($fields->ZpusobyVyuzitiPozemku)
-                ? (int) $fields->ZpusobyVyuzitiPozemku
+                ? $this->number($fields, 'ZpusobyVyuzitiPozemku')
                 : null,
             'protections' => $protections,
             'definitionPoint' => $this->geometryParser->parseDefPoint($fields->Geometrie),
             'polygon' => $this->geometryParser->parsePolygon($fields->Geometrie),
         ];
+    }
+
+    private function number(SimpleXMLElement $fields, string $name): int
+    {
+        $value = (string) $fields->{$name};
+        if (!ctype_digit($value)) {
+            throw new UnexpectedValueException("Parcela $fields->Id má neplatnou hodnotu $name.");
+        }
+
+        return (int) $value;
     }
 }
