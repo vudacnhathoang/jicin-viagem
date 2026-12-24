@@ -1,6 +1,7 @@
 export const PARCELS_SOURCE = 'parcels';
 export const PARCELS_FILL_LAYER = 'parcels-fill';
 export const PARCELS_OUTLINE_LAYER = 'parcels-outline';
+export const PARCELS_HIGHLIGHT_LAYER = 'parcels-highlight';
 
 export const LAND_TYPE_COLORS = {
     2: '#e5b85b',
@@ -82,9 +83,24 @@ export function createMap(container, meta) {
                         'fill-color': buildFillColorExpression(meta.land_types || {}),
                         'fill-opacity': [
                             'interpolate', ['linear'], ['zoom'],
-                            8, 0.56,
-                            13, 0.46,
-                            16, 0.42,
+                            8, [
+                                'case',
+                                ['boolean', ['feature-state', 'active'], false], 0.78,
+                                ['boolean', ['feature-state', 'hover'], false], 0.68,
+                                0.56,
+                            ],
+                            13, [
+                                'case',
+                                ['boolean', ['feature-state', 'active'], false], 0.78,
+                                ['boolean', ['feature-state', 'hover'], false], 0.68,
+                                0.46,
+                            ],
+                            16, [
+                                'case',
+                                ['boolean', ['feature-state', 'active'], false], 0.78,
+                                ['boolean', ['feature-state', 'hover'], false], 0.68,
+                                0.42,
+                            ],
                         ],
                     },
                 },
@@ -110,6 +126,34 @@ export function createMap(container, meta) {
                         ],
                     },
                 },
+                {
+                    id: PARCELS_HIGHLIGHT_LAYER,
+                    type: 'line',
+                    source: PARCELS_SOURCE,
+                    'source-layer': sourceLayer,
+                    paint: {
+                        'line-color': [
+                            'case',
+                            ['boolean', ['feature-state', 'active'], false], '#0f172a',
+                            ['boolean', ['feature-state', 'hover'], false], '#1f6f54',
+                            'rgba(0, 0, 0, 0)',
+                        ],
+                        'line-width': [
+                            'case',
+                            ['boolean', ['feature-state', 'active'], false], 3,
+                            ['boolean', ['feature-state', 'hover'], false], 2,
+                            0,
+                        ],
+                        'line-opacity': [
+                            'case',
+                            ['any',
+                                ['boolean', ['feature-state', 'active'], false],
+                                ['boolean', ['feature-state', 'hover'], false],
+                            ], 1,
+                            0,
+                        ],
+                    },
+                },
             ],
         },
         bounds: meta.tiles.bounds,
@@ -126,5 +170,82 @@ export function createMap(container, meta) {
         customAttribution: cuzkAttribution,
     }), 'bottom-right');
 
-    return map;
+    let hoveredId = null;
+    let activeId = null;
+
+    function updateFeatureState(id, patch) {
+        if (id == null) {
+            return;
+        }
+        const numericId = Number(id);
+        if (!Number.isSafeInteger(numericId)) {
+            return;
+        }
+        map.setFeatureState(
+            { source: PARCELS_SOURCE, sourceLayer, id: numericId },
+            patch,
+        );
+    }
+
+    function setHoveredParcel(id) {
+        const nextId = id == null ? null : String(id);
+        if (nextId === hoveredId) {
+            return;
+        }
+        if (hoveredId !== null) {
+            updateFeatureState(hoveredId, { hover: false });
+        }
+        hoveredId = nextId;
+        if (hoveredId !== null) {
+            updateFeatureState(hoveredId, { hover: true });
+        }
+    }
+
+    function setActiveParcel(id) {
+        const nextId = id == null ? null : String(id);
+        if (nextId === activeId) {
+            return;
+        }
+        if (activeId !== null) {
+            updateFeatureState(activeId, { active: false });
+        }
+        activeId = nextId;
+        if (activeId !== null) {
+            updateFeatureState(activeId, { active: true });
+        }
+    }
+
+    function bindInteractions({ onParcelClick, onEmptyClick }) {
+        map.on('mousemove', PARCELS_FILL_LAYER, (event) => {
+            const feature = event.features?.[0];
+            if (!feature || feature.id == null) {
+                return;
+            }
+            map.getCanvas().style.cursor = 'pointer';
+            setHoveredParcel(feature.id);
+        });
+
+        map.on('mouseleave', PARCELS_FILL_LAYER, () => {
+            map.getCanvas().style.cursor = '';
+            setHoveredParcel(null);
+        });
+
+        map.on('click', (event) => {
+            const features = map.queryRenderedFeatures(event.point, {
+                layers: [PARCELS_FILL_LAYER],
+            });
+            const feature = features[0];
+            if (feature && feature.id != null) {
+                onParcelClick?.(String(feature.id), feature);
+            } else {
+                onEmptyClick?.();
+            }
+        });
+    }
+
+    return {
+        map,
+        setActiveParcel,
+        bindInteractions,
+    };
 }

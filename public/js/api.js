@@ -30,3 +30,7 @@ export async function fetchJson(url, { signal } = {}) {
 export function fetchMeta(signal) {
     return fetchJson('/api/meta', { signal });
 }
+
+export function fetchParcel(id, signal) {
+    return fetchJson(`/api/parcels/${encodeURIComponent(String(id))}`, { signal });
+}

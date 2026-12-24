@@ -1,4 +1,5 @@
-import { fetchMeta } from './api.js';
+import { fetchMeta, fetchParcel } from './api.js';
+import { createDetailPanel } from './detail.js';
 import { createMap, formatSourceDate, getLandTypeColor } from './map.js';
 
 const summaryEl = document.getElementById('meta-summary');
@@ -7,6 +8,7 @@ const legendEl = document.getElementById('legend');
 const legendListEl = document.getElementById('legend-list');
 const legendBodyEl = document.getElementById('legend-body');
 const legendToggleEl = document.getElementById('legend-toggle');
+const detailPanelEl = document.getElementById('detail-panel');
 const numberFormat = new Intl.NumberFormat('cs-CZ');
 
 function showError(message) {
@@ -75,7 +77,55 @@ async function init() {
             `stav k ${formatSourceDate(meta.source_date)}`;
 
         renderLegend(meta);
-        createMap('map', meta);
+        const mapController = createMap('map', meta);
+
+        let activeParcelId = null;
+        let parcelAbort = null;
+
+        const detail = createDetailPanel(detailPanelEl, {
+            onClose() {
+                parcelAbort?.abort();
+                parcelAbort = null;
+                activeParcelId = null;
+                mapController.setActiveParcel(null);
+            },
+            onRetry(id) {
+                openParcel(id);
+            },
+        });
+
+        async function openParcel(id) {
+            const parcelId = String(id);
+            parcelAbort?.abort();
+            const controller = new AbortController();
+            parcelAbort = controller;
+            activeParcelId = parcelId;
+
+            mapController.setActiveParcel(parcelId);
+            detail.showLoading(parcelId);
+
+            try {
+                const parcel = await fetchParcel(parcelId, controller.signal);
+                if (activeParcelId !== parcelId) {
+                    return;
+                }
+                detail.showParcel(parcel);
+            } catch (error) {
+                if (error.name === 'AbortError' || activeParcelId !== parcelId) {
+                    return;
+                }
+                detail.showError(parcelId, error.message || 'Detail parcely se nepodařilo načíst.');
+            }
+        }
+
+        mapController.bindInteractions({
+            onParcelClick(id) {
+                openParcel(id);
+            },
+            onEmptyClick() {
+                detail.close();
+            },
+        });
     } catch (error) {
         summaryEl.textContent = 'Data se nepodařilo načíst';
         showError(error.message || 'Nepodařilo se spojit se serverem.');
