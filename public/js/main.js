@@ -1,9 +1,11 @@
 import { fetchMeta, fetchParcel } from './api.js';
 import { createDetailPanel } from './detail.js';
 import { createMap, formatSourceDate, getLandTypeColor } from './map.js';
+import { createSearch } from './search.js';
 
 const summaryEl = document.getElementById('meta-summary');
 const statusEl = document.getElementById('status-banner');
+const searchBoxEl = document.getElementById('search-box');
 const legendEl = document.getElementById('legend');
 const legendListEl = document.getElementById('legend-list');
 const legendBodyEl = document.getElementById('legend-body');
@@ -117,6 +119,13 @@ async function init() {
                 detail.showError(parcelId, error.message || 'Detail parcely se nepodařilo načíst.');
             }
         }
+
+        createSearch(searchBoxEl, {
+            onSelect(item) {
+                mapController.flyToParcel(item.longitude, item.latitude);
+                openParcel(item.id);
+            },
+        });
 
         mapController.bindInteractions({
             onParcelClick(id) {

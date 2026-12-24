@@ -34,3 +34,13 @@ export function fetchMeta(signal) {
 export function fetchParcel(id, signal) {
     return fetchJson(`/api/parcels/${encodeURIComponent(String(id))}`, { signal });
 }
+
+export function fetchSearch(params, signal) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+        if (value !== undefined && value !== null && value !== '') {
+            query.set(key, String(value));
+        }
+    }
+    return fetchJson(`/api/search?${query.toString()}`, { signal });
+}

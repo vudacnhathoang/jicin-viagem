@@ -243,9 +243,22 @@ export function createMap(container, meta) {
         });
     }
 
+    function flyToParcel(longitude, latitude, zoom = 16) {
+        if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) {
+            return;
+        }
+        map.flyTo({
+            center: [longitude, latitude],
+            zoom: Math.max(map.getZoom(), zoom),
+            duration: 900,
+            essential: true,
+        });
+    }
+
     return {
         map,
         setActiveParcel,
         bindInteractions,
+        flyToParcel,
     };
 }

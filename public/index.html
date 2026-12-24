@@ -15,6 +15,25 @@
         <header class="hud-card hud-header">
             <h1 class="hud-title">Parcely okresu Jičín</h1>
             <p id="meta-summary" class="hud-subtitle">Načítání metadat…</p>
+
+            <div id="search-box" class="search-box">
+                <div class="search-input-wrap">
+                    <input
+                        id="search-input"
+                        class="search-input"
+                        type="search"
+                        placeholder="Hledat parcelu (např. 1854/42 Jičín, st. 1)…"
+                        autocomplete="off"
+                        spellcheck="false"
+                        aria-label="Vyhledat parcelu podle čísla, KÚ nebo obce"
+                        aria-autocomplete="list"
+                        aria-expanded="false"
+                        aria-controls="search-results"
+                    >
+                    <button id="search-clear" class="search-clear" type="button" aria-label="Vymazat hledání" hidden>×</button>
+                </div>
+                <ul id="search-results" class="search-results" role="listbox" aria-label="Výsledky vyhledávání" hidden></ul>
+            </div>
         </header>
 
         <aside id="legend" class="hud-card legend" aria-label="Legenda druhů pozemku" hidden>
