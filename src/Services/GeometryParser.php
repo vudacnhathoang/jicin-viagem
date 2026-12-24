@@ -16,8 +16,12 @@ class GeometryParser
             return null;
         }
 
-        $position = $geometry->DefinicniBod->children('gml', true)->Point->pos;
-        $coordinates = preg_split('/\s+/', trim((string) $position));
+        $point = $geometry->DefinicniBod->children('gml', true)->Point;
+        $this->checkCrs($point);
+        $coordinates = preg_split('/\s+/', trim((string) $point->pos));
+        if (count($coordinates) !== 2 || !is_numeric($coordinates[0]) || !is_numeric($coordinates[1])) {
+            throw new UnexpectedValueException('Neplatný definiční bod.');
+        }
 
         return [
             'x' => (float) $coordinates[0],
@@ -36,6 +40,7 @@ class GeometryParser
         if (count($polygon) !== 1 || count($polygon->exterior) !== 1) {
             throw new UnexpectedValueException('Očekáván jeden polygon s jednou vnější hranicí.');
         }
+        $this->checkCrs($polygon);
 
         $rings = [$this->parseRing($polygon->exterior)];
         foreach ($polygon->interior as $interior) {
@@ -43,6 +48,14 @@ class GeometryParser
         }
 
         return $rings;
+    }
+
+    private function checkCrs(SimpleXMLElement $geometry): void
+    {
+        $crs = (string) $geometry->attributes()->srsName;
+        if ($crs !== '' && !str_ends_with($crs, ':5514')) {
+            throw new UnexpectedValueException("Očekáván S-JTSK (EPSG:5514), nalezen $crs.");
+        }
     }
 
     private function parseRing(SimpleXMLElement $boundary): array
